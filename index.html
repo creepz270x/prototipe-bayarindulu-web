@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      // Ultimate fix for "Cannot set property fetch of #<Window> which has only a getter"
+      // This handles environments where direct assignment is blocked.
+      (function() {
+        const originalFetch = window.fetch;
+        if (typeof originalFetch !== 'function') return;
+
+        try {
+          // Define a getter/setter pair to allow libraries to "overwrite" fetch
+          // without actually breaking the native reference if it fails.
+          let customFetch = originalFetch;
+          Object.defineProperty(window, 'fetch', {
+            configurable: true,
+            enumerable: true,
+            get: function() {
+              return customFetch;
+            },
+            set: function(value) {
+              customFetch = value;
+            }
+          });
+        } catch (e) {
+          // If defineProperty fails (e.g. non-configurable), we try to shadow it
+          // directly on the instance if possible, or just ignore since we can't fix it here.
+          console.warn('Fetch property is locked by environment. This app might have issues with some interceptors.');
+        }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BayarinDulu</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

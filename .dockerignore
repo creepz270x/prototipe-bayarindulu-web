@@ -1,0 +1,11 @@
+.dart_tool/
+.idea/
+.vscode/
+build/
+windows/
+macos/
+linux/
+android/
+ios/
+.git/
+*.iml

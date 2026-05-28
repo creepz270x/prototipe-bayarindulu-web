@@ -1,0 +1,6 @@
+{
+  "name": "BayarinDulu",
+  "description": "Smart bill splitter for groups. Efficiently manage group expenses, track who owes what, and send reminders with ease.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}
