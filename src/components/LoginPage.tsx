@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../lib/AuthContext';
-import { Mail, ArrowRight, Users, Layout, Lock, UserPlus, LogIn, KeyRound } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import logo from '../assets/logo.jpg';
+import googleLogo from '../assets/google_logo.png';
 
 type AuthMode = 'login' | 'register' | 'forgot-password';
 
@@ -12,7 +14,8 @@ export default function LoginPage() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleGoogleLogin = async () => {
     try {
@@ -48,18 +51,16 @@ export default function LoginPage() {
     setLoading(true);
     try {
       if (mode === 'login') {
-        if (!password) return toast.error('Password wajib diisi');
+        if (!password) return toast.error('Masukkan kata sandi');
         await loginWithEmail(email, password);
-        toast.success('Berhasil masuk!');
       } else if (mode === 'register') {
-        if (!password) return toast.error('Password wajib diisi');
-        if (password.length < 6) return toast.error('Password minimal 6 karakter');
-        if (password !== confirmPassword) return toast.error('Kata sandi tidak cocok');
+        if (!name) return toast.error('Masukkan nama');
+        if (!password) return toast.error('Masukkan kata sandi');
+        if (password.length < 6) return toast.error('Minimal 6 karakter');
         await registerWithEmail(email, password);
-        toast.success('Akun berhasil dibuat!');
       } else {
         await resetPassword(email);
-        toast.success('Email reset password telah dikirim!');
+        toast.success('Email reset kata sandi telah dikirim.');
         setMode('login');
       }
     } catch (error: any) {
@@ -88,154 +89,182 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-emerald-50 via-slate-50 to-emerald-50/30">
-      <div className="max-w-md w-full space-y-8 text-center pt-8">
-        <div className="space-y-4">
-          <motion.h1 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-5xl font-black text-slate-900 tracking-tighter"
-          >
-            Bayarin<span className="text-emerald-600">Dulu</span>
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-500 font-medium text-base px-8 leading-relaxed"
-          >
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center px-6 py-12">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        className="w-full max-w-[400px]"
+      >
+        <div className="flex flex-col items-center mb-10">
+          <img 
+            src={logo} 
+            alt="BayarinDulu Logo" 
+            className="w-[140px] h-[140px] rounded-3xl object-contain mb-4"
+          />
+          <p className="text-[16px] text-slate-400 font-medium leading-relaxed text-center px-4">
             Pencatat tagihan grup paling simpel. Split bill tanpa drama, nagih tanpa canggung.
-          </motion.p>
+          </p>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-xl shadow-slate-200/50 space-y-6"
-        >
-          <div className="flex bg-slate-100 p-1 rounded-2xl">
-            {(['login', 'register'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`flex-1 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-              >
-                {m === 'login' ? 'Masuk' : 'Daftar'}
-              </button>
-            ))}
-          </div>
+        <div className="bg-white p-6 rounded-[28px] border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+          <form onSubmit={handleEmailAuth} className="flex flex-col">
+            <h2 className="text-[11px] font-black tracking-[3px] text-slate-400 text-center mb-6 uppercase">
+              {mode === 'forgot-password' ? 'RESET KATA SANDI' : mode === 'login' ? 'MASUK' : 'DAFTAR'}
+            </h2>
 
-          <form onSubmit={handleEmailAuth} className="space-y-4">
-            <div className="relative group">
-              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={18} />
-              <input
-                type="email"
-                placeholder="Email Kamu"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-50 border-none rounded-2xl py-4 pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-slate-400"
-                required
-              />
-            </div>
-            
-            {mode !== 'forgot-password' && (
+            {mode === 'forgot-password' ? (
               <div className="space-y-4">
-                <div className="relative group">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={18} />
+                <p className="text-[13px] text-slate-400 text-center px-2">
+                  Masukkan email Anda untuk menerima link reset kata sandi.
+                </p>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Mail className="h-5 w-5 text-slate-400" />
+                  </div>
                   <input
-                    type="password"
-                    placeholder="Kata Sandi"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-slate-50 border-none rounded-2xl py-4 pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-slate-400"
+                    type="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-100 rounded-[20px] py-4 pl-12 pr-4 text-[14px] focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors placeholder:text-slate-300 font-medium"
                     required
                   />
                 </div>
-                
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-emerald-600 text-white rounded-[20px] py-[16px] text-[13px] font-black tracking-[1.5px] uppercase mt-2 shadow-sm disabled:opacity-70 flex justify-center items-center h-[52px]"
+                >
+                  {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'KIRIM LINK RESET'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className="w-full text-emerald-600 text-[13px] font-bold py-2"
+                >
+                  Kembali ke login
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
                 {mode === 'register' && (
-                  <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors" size={18} />
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                      <User className="h-5 w-5 text-slate-400" />
+                    </div>
                     <input
-                      type="password"
-                      placeholder="Ulangi Kata Sandi"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full bg-slate-50 border-none rounded-2xl py-4 pl-12 pr-4 text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 transition-all placeholder:text-slate-400"
+                      type="text"
+                      placeholder="Nama lengkap"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-100 rounded-[20px] py-[16px] pl-[48px] pr-4 text-[14px] focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors placeholder:text-slate-300 font-medium"
                       required
                     />
                   </div>
                 )}
+
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Mail className="h-5 w-5 text-slate-400" />
+                  </div>
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-100 rounded-[20px] py-[16px] pl-[48px] pr-4 text-[14px] focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors placeholder:text-slate-300 font-medium"
+                    required
+                  />
+                </div>
+
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <Lock className="h-5 w-5 text-slate-400" />
+                  </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Kata sandi"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-100 rounded-[20px] py-[16px] pl-[48px] pr-12 text-[14px] focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors placeholder:text-slate-300 font-medium"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5 text-slate-400" />
+                    ) : (
+                      <Eye className="h-5 w-5 text-slate-400" />
+                    )}
+                  </button>
+                </div>
+
+                {mode === 'login' && (
+                  <div className="flex justify-end pt-1 pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setMode('forgot-password')}
+                      className="text-[12px] text-emerald-600 font-bold"
+                    >
+                      Lupa kata sandi?
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={`w-full bg-emerald-600 text-white rounded-[20px] text-[13px] font-black tracking-[1.5px] uppercase shadow-sm disabled:opacity-70 flex justify-center items-center h-[52px] ${mode === 'register' ? 'mt-2' : ''}`}
+                >
+                  {loading ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : (mode === 'login' ? 'MASUK' : 'DAFTAR')}
+                </button>
+
+                <div className="flex items-center justify-center gap-4 py-4">
+                  <div className="h-px bg-slate-100 flex-1"></div>
+                  <span className="text-[10px] font-black tracking-[2px] text-slate-300 uppercase">ATAU</span>
+                  <div className="h-px bg-slate-100 flex-1"></div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                  className="w-full bg-white text-slate-900 border border-slate-100 rounded-[16px] text-[13px] font-bold tracking-[0.5px] flex items-center justify-center gap-3 h-[52px] active:bg-slate-50 transition-colors"
+                >
+                  MASUK DENGAN
+                  <img src={googleLogo} alt="Google" className="w-6 h-6" />
+                </button>
+
+                <div className="flex items-center justify-center gap-1 pt-5">
+                  <span className="text-[13px] text-slate-400">
+                    {mode === 'login' ? 'Belum punya akun?' : 'Sudah punya akun?'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode(mode === 'login' ? 'register' : 'login');
+                      setPassword('');
+                    }}
+                    className="text-[13px] font-bold text-emerald-600"
+                  >
+                    {mode === 'login' ? 'Daftar' : 'Masuk'}
+                  </button>
+                </div>
+
+                <div className="text-center pt-6 px-2">
+                  <p className="text-[11px] text-slate-400 leading-[1.5]">
+                    Silakan baca <span className="text-emerald-600 font-semibold cursor-pointer">Kebijakan Privasi</span> Aplikasi BayarinDulu kami. Dengan melanjutkan, Anda menyetujui <span className="text-emerald-600 font-semibold cursor-pointer">Ketentuan Layanan</span> BayarinDulu.
+                  </p>
+                </div>
               </div>
             )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className={`w-full bg-emerald-600 text-white flex items-center justify-center gap-2 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-200 ${loading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-emerald-700 active:scale-[0.98]'}`}
-            >
-              {loading ? (
-                <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  {mode === 'login' && <LogIn size={16} />}
-                  {mode === 'register' && <UserPlus size={16} />}
-                  {mode === 'forgot-password' && <KeyRound size={16} />}
-                  {mode === 'login' ? 'Masuk' : mode === 'register' ? 'Daftar Sekarang' : 'Reset Sandi'}
-                </>
-              )}
-            </button>
           </form>
-
-          {mode === 'login' && (
-            <button
-              onClick={() => setMode('forgot-password')}
-              className="text-[10px] text-slate-400 font-bold uppercase tracking-widest hover:text-emerald-600 transition-colors"
-            >
-              Lupa kata sandi?
-            </button>
-          )}
-
-          {mode === 'forgot-password' && (
-            <button
-              onClick={() => setMode('login')}
-              className="text-[10px] text-slate-400 font-bold uppercase tracking-widest hover:text-emerald-600 transition-colors"
-            >
-              Kembali ke Masuk
-            </button>
-          )}
-
-          <div className="relative py-2">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-100"></div></div>
-            <div className="relative flex justify-center"><span className="bg-white px-4 text-[9px] text-slate-300 font-black uppercase tracking-widest leading-loose">Atau</span></div>
-          </div>
-
-          <button
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className={`w-full bg-white text-slate-700 border border-slate-200 flex items-center justify-center gap-3 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all shadow-md shadow-slate-200/50 ${loading ? 'opacity-70 cursor-not-allowed' : 'hover:bg-slate-50 active:scale-[0.98]'}`}
-          >
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-slate-300 border-t-emerald-600 rounded-full animate-spin" />
-            ) : (
-              <>
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-                </svg>
-                Google
-              </>
-            )}
-          </button>
-        </motion.div>
-        
-        <p className="mt-8 text-[9px] text-slate-400 font-bold uppercase tracking-widest leading-loose">
-          Dengan masuk, kamu menyetujui semua aturan split bill <br/>
-          yang adil dan transparan.
-        </p>
-      </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

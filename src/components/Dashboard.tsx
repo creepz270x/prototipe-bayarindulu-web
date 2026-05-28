@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Users, Clock, CheckCircle2, ChevronRight, Trash2, Edit2, UserPlus, Link2, Copy, MoreVertical } from 'lucide-react';
+import { Users, Clock, CheckCircle2, ChevronRight, Trash2, Edit2, UserPlus, Link2, Copy, MoreVertical, Bell } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../lib/AuthContext';
 import { Project } from '../types';
@@ -132,24 +132,32 @@ export default function Dashboard({
   };
 
   return (
-    <div className="px-5 pt-8 max-w-lg mx-auto">
-      <header className="mb-6 flex justify-between items-center">
+    <div className="max-w-lg mx-auto bg-slate-50 min-h-screen">
+      <header className="pt-8 px-5 pb-2 flex justify-between items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-black text-2xl text-slate-900 leading-none">Bayarin<span className="text-emerald-600">Dulu</span></h1>
+          <div className="flex items-center">
+            <h1 className="font-black text-[24px] text-slate-900 leading-none tracking-[-0.5px]">
+              Bayarin<span className="text-emerald-600">Dulu</span>
+            </h1>
           </div>
-          <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">Pengelola Piutang dan Hutang</p>
+          <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-[0.5px] mt-[2px]">Pengelola Piutang dan Hutang</p>
         </div>
-        <button 
-          onClick={onNavigateProfile}
-          className="w-10 h-10 rounded-2xl border-2 border-white shadow-sm overflow-hidden bg-emerald-50 active:scale-90 transition-transform"
-        >
-          <img 
-            src={user?.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.uid}`} 
-            alt="Profile" 
-            className="w-full h-full object-cover"
-          />
-        </button>
+        <div className="flex items-center gap-3">
+          <button className="relative w-[42px] h-[42px] rounded-full border-[1.5px] border-slate-100 bg-white flex items-center justify-center">
+            <Bell size={22} className="text-slate-900" />
+            {/* Hardcoded 0 for unread since React version doesn't have NotificationProvider yet */}
+          </button>
+          <button 
+            onClick={onNavigateProfile}
+            className="w-[42px] h-[42px] rounded-full border-2 border-slate-100 overflow-hidden bg-emerald-50 active:scale-90 transition-transform"
+          >
+            <img 
+              src={user?.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.uid}`} 
+              alt="Profile" 
+              className="w-full h-full object-cover"
+            />
+          </button>
+        </div>
       </header>
 
       {/* Main Header Card */}
@@ -157,41 +165,33 @@ export default function Dashboard({
         id="balance-card"
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="bg-emerald-600 p-6 rounded-3xl text-white shadow-xl mb-8 relative overflow-hidden"
+        className="bg-emerald-600 p-6 rounded-[28px] text-white shadow-[0_8px_20px_rgba(5,150,105,0.3)] mx-4 mb-4 relative"
       >
-        <div className="relative z-10">
-          <div className="grid grid-cols-2 divide-x divide-emerald-500/30">
-            <div 
-              onClick={() => totalPiutang > 0 && setShowReceivableDetail(true)}
-              className={`space-y-1 pr-4 ${totalPiutang > 0 ? 'cursor-pointer active:opacity-70' : ''}`}
-            >
-              <p className="text-[9px] uppercase tracking-widest opacity-80 font-bold leading-tight">Total Piutang Saya</p>
-              <h2 className="text-xl font-black tabular-nums tracking-tighter flex items-center gap-1">
-                {formatCurrency(totalPiutang)}
-                {totalPiutang > 0 && <ChevronRight size={14} strokeWidth={3} className="opacity-50" />}
-              </h2>
-            </div>
-            <div 
-              onClick={() => totalHutang > 0 && setShowDebtDetail(true)}
-              className={`space-y-1 pl-4 ${totalHutang > 0 ? 'cursor-pointer active:opacity-70' : ''}`}
-            >
-              <p className="text-[9px] uppercase tracking-widest opacity-80 font-bold leading-tight">Total Hutang Saya</p>
-              <h2 className="text-xl font-black tabular-nums tracking-tighter text-emerald-100 flex items-center gap-1">
-                {formatCurrency(totalHutang)}
-                {totalHutang > 0 && <ChevronRight size={14} strokeWidth={3} className="opacity-50" />}
-              </h2>
-            </div>
+        <div className="relative z-10 flex">
+          <div 
+            onClick={() => totalPiutang > 0 && setShowReceivableDetail(true)}
+            className={`flex-1 ${totalPiutang > 0 ? 'cursor-pointer active:opacity-70' : ''}`}
+          >
+            <p className="text-[9px] uppercase tracking-[1px] text-white/70 font-black mb-1">Total Piutang Saya</p>
+            <h2 className="text-[20px] font-black tabular-nums tracking-tight flex items-center">
+              {formatCurrency(totalPiutang)}
+              {totalPiutang > 0 && <ChevronRight size={16} strokeWidth={3} className="text-white/70 ml-1" />}
+            </h2>
           </div>
-          <div className="mt-6 text-[10px]">
-            <div className="bg-emerald-700/50 rounded-lg p-2 backdrop-blur-sm inline-block">
-              <div className="opacity-70">Project Aktif</div>
-              <div className="font-bold text-sm">
-                {projects.filter(p => p.status === 'running').length} Aktif
-              </div>
-            </div>
+
+          <div className="w-[1px] h-10 bg-white/20 mt-1 mx-2"></div>
+
+          <div 
+            onClick={() => totalHutang > 0 && setShowDebtDetail(true)}
+            className={`flex-1 pl-4 ${totalHutang > 0 ? 'cursor-pointer active:opacity-70' : ''}`}
+          >
+            <p className="text-[9px] uppercase tracking-[1px] text-white/70 font-black mb-1">Total Hutang Saya</p>
+            <h2 className="text-[20px] font-black tabular-nums tracking-tight flex items-center">
+              {formatCurrency(totalHutang)}
+              {totalHutang > 0 && <ChevronRight size={16} strokeWidth={3} className="text-white/70 ml-1" />}
+            </h2>
           </div>
         </div>
-        <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-400/20 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl"></div>
       </motion.div>
 
       {/* Receivables Detail Modal */}
@@ -337,14 +337,14 @@ export default function Dashboard({
         )}
       </AnimatePresence>
 
-      <section className="bg-slate-50/50 -mx-5 px-5 py-6 rounded-t-[2.5rem]">
-        <div className="flex justify-between items-center px-1 mb-4">
-          <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-widest leading-none">Daftar Project</h3>
+      <section className="px-4 py-2">
+        <div className="flex justify-between items-center mb-2 px-1">
+          <h3 className="text-[11px] font-black text-slate-400 uppercase tracking-[1.5px]">Daftar Project</h3>
           <button 
             onClick={() => setIsJoining(!isJoining)}
-            className="text-[10px] text-emerald-600 font-black uppercase tracking-widest flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl hover:bg-emerald-100 transition-colors"
+            className="text-[11px] text-emerald-600 font-extrabold uppercase tracking-[0.5px] flex items-center gap-1.5 bg-emerald-50 px-3 py-1 rounded-[12px] hover:bg-emerald-100 transition-colors"
           >
-            <UserPlus size={12} strokeWidth={3} /> Gabung
+            <UserPlus size={16} /> GABUNG
           </button>
         </div>
 
@@ -352,23 +352,23 @@ export default function Dashboard({
           <motion.div 
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="mb-6 bg-white p-5 rounded-[24px] border-2 border-emerald-100 shadow-sm overflow-hidden"
+            className="mb-4 bg-white p-4 rounded-[20px] border-[1.5px] border-emerald-600/20 shadow-sm overflow-hidden"
           >
-            <form onSubmit={handleJoinSubmit} className="space-y-3">
-              <div className="text-[10px] font-black text-slate-400 uppercase tracking-[0.15em] mb-1">Punya Kode Project?</div>
+            <form onSubmit={handleJoinSubmit} className="space-y-2">
+              <div className="text-[10px] font-black text-slate-400 uppercase tracking-[1px] mb-1">Punya Kode Project?</div>
               <div className="flex gap-2">
                 <input 
                   type="text" 
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder="Kode (misal: ABC-123)"
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-xs font-bold uppercase tracking-widest outline-hidden focus:border-emerald-500 transition-colors"
+                  placeholder="KODE (MISAL: ABC-123)"
+                  className="flex-1 bg-white border border-slate-100 rounded-[16px] px-4 py-3 text-[13px] font-bold uppercase tracking-[1px] outline-none focus:border-emerald-500 transition-colors"
                 />
                 <button 
                   type="submit"
-                  className="bg-emerald-600 text-white px-6 rounded-2xl text-[10px] font-black uppercase tracking-widest active:scale-95 transition-transform"
+                  className="bg-emerald-600 text-white px-5 rounded-[16px] text-[12px] font-black uppercase tracking-wider active:scale-95 transition-transform"
                 >
-                  Join
+                  JOIN
                 </button>
               </div>
               {error && <p className="text-[9px] text-red-500 font-bold uppercase tracking-wider">{error}</p>}
@@ -392,7 +392,7 @@ export default function Dashboard({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                   onClick={() => onSelectProject(project.id)}
-                  className="bg-white rounded-xl p-3 border border-slate-200 shadow-sm hover:border-emerald-200 transition-all cursor-pointer group relative overflow-visible"
+                  className="bg-white rounded-[24px] p-4 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.04)] mb-3 hover:border-emerald-200 transition-all cursor-pointer group relative overflow-visible"
                 >
                   <div className="flex justify-between items-start mb-2">
                     <div className="flex-1 pr-8">
