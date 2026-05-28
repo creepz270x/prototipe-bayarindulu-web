@@ -319,6 +319,27 @@ export function useAppData() {
     _saveAllProjects(allProjects);
   };
 
+  const leaveProject = async (projectId: string) => {
+    if (!user) return;
+    const allProjects = _getAllProjects();
+    const pIndex = allProjects.findIndex(p => p.id === projectId);
+    
+    if (pIndex >= 0) {
+      const p = allProjects[pIndex];
+      // Mark user as inactive in participants list
+      p.participants = p.participants.map(part => {
+        if (part.userId === user.uid || part.id === user.uid) {
+          return { ...part, isActive: false, kickedAt: new Date().toISOString() };
+        }
+        return part;
+      });
+      // Remove from participantIds so they don't show up in normal lists
+      p.participantIds = (p.participantIds || []).filter(id => id !== user.uid);
+      allProjects[pIndex] = p;
+      _saveAllProjects(allProjects);
+    }
+  };
+
   const getTotalBalances = () => {
     let piutang = 0;
     let hutang = 0;
@@ -547,6 +568,7 @@ export function useAppData() {
     addActivity,
     deleteActivity,
     joinProject,
+    leaveProject,
     deleteProject,
     getTotalPiutang: () => getTotalBalances().piutang,
     getTotalHutang: () => getTotalBalances().hutang,

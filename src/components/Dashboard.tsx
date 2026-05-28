@@ -17,6 +17,7 @@ interface DashboardProps {
   onEditProject: (project: Project) => void;
   onJoinProject: (id: string) => Promise<void>;
   onNavigateProfile: () => void;
+  onNavigateNotifications: () => void;
   totalPiutang: number;
   totalHutang: number;
   unsettledDebts?: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string }[];
@@ -29,7 +30,8 @@ export default function Dashboard({
   onDeleteProject, 
   onEditProject, 
   onJoinProject, 
-  onNavigateProfile, 
+  onNavigateProfile,
+  onNavigateNotifications,
   totalPiutang, 
   totalHutang, 
   unsettledDebts = [],
@@ -42,6 +44,7 @@ export default function Dashboard({
   const [showDebtDetail, setShowDebtDetail] = React.useState(false);
   const [showReceivableDetail, setShowReceivableDetail] = React.useState(false);
   const { user } = useAuth();
+  const { unreadCount } = useNotifications();
   const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
 
   // Close menu on click outside
@@ -143,9 +146,14 @@ export default function Dashboard({
           <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-[0.5px] mt-[2px]">Pengelola Piutang dan Hutang</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="relative w-[42px] h-[42px] rounded-full border-[1.5px] border-slate-100 bg-white flex items-center justify-center">
+          <button 
+            onClick={onNavigateNotifications}
+            className="relative w-[42px] h-[42px] rounded-full border-[1.5px] border-slate-100 bg-white flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+          >
             <Bell size={22} className="text-slate-900" />
-            {/* Hardcoded 0 for unread since React version doesn't have NotificationProvider yet */}
+            {unreadCount > 0 && (
+              <span className="absolute top-[8px] right-[10px] w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full"></span>
+            )}
           </button>
           <button 
             onClick={onNavigateProfile}
@@ -497,6 +505,7 @@ export default function Dashboard({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             className="bg-white rounded-[32px] p-8 w-full max-w-sm relative z-10 shadow-2xl overflow-hidden"
           >
+
             <div className="absolute top-0 right-0 w-32 h-32 bg-red-50 rounded-full -translate-y-12 translate-x-12 -z-10" />
             
             <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center text-red-600 mb-6">

@@ -24,9 +24,10 @@ import CreateProjectModal from './components/CreateProjectModal';
 import JoinProjectModal from './components/JoinProjectModal';
 import LoginPage from './components/LoginPage';
 import ProfilePage from './components/ProfilePage';
+import NotificationsPage from './components/NotificationsPage';
 
 export default function App() {
-  const [view, setView] = useState<'dashboard' | 'project-details' | 'activity-room' | 'profile'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'project-details' | 'activity-room' | 'profile' | 'notifications'>('dashboard');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,6 +50,7 @@ export default function App() {
     addActivity,
     deleteActivity,
     joinProject,
+    leaveProject,
     deleteProject, 
     getTotalPiutang,
     getTotalHutang,
@@ -193,6 +195,7 @@ export default function App() {
                 setIsJoinModalOpen(true);
               }}
               onNavigateProfile={() => setView('profile')}
+              onNavigateNotifications={() => setView('notifications')}
               totalPiutang={getTotalPiutang()}
               totalHutang={getTotalHutang()}
               unsettledDebts={getUnsettledDebts()}
@@ -223,6 +226,18 @@ export default function App() {
           </motion.div>
         )}
 
+        {view === 'notifications' && (
+          <motion.div
+            key="notifications"
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -50 }}
+            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+          >
+            <NotificationsPage onBack={handleBackToDashboard} />
+          </motion.div>
+        )}
+
         {view === 'project-details' && selectedProject && (
           <motion.div
             key="project-details"
@@ -239,6 +254,10 @@ export default function App() {
               onAddActivity={(activity) => addActivity(selectedProject.id, activity)}
               onUpdateActivity={(activity) => updateActivity(selectedProject.id, activity)}
               onDeleteActivity={(activityId) => deleteActivity(selectedProject.id, activityId)}
+              onLeaveProject={() => {
+                leaveProject(selectedProject.id);
+                handleBackToDashboard();
+              }}
             />
           </motion.div>
         )}

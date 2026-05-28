@@ -11,6 +11,8 @@ export type Participant = {
   userId?: string; // Linked Firebase Auth UID
   userName?: string; // Linked Firebase Auth Display Name
   userEmail?: string; // Linked Firebase Auth Email
+  isActive?: boolean;
+  kickedAt?: string;
 };
 
 export type SplitMode = 'equally' | 'itemized';
@@ -70,4 +72,20 @@ export type PaymentRecord = {
   date: string;
   status: 'pending' | 'verified' | 'rejected';
   proofImage?: string;
+};
+
+export type NotificationModel = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  projectId: string;
+  projectTitle: string;
+  activityId?: string;
+  activityTitle?: string;
+  senderId: string;
+  senderName: string;
+  createdAt: string;
+  isRead: boolean;
+  userId: string;
 };

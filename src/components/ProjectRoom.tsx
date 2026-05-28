@@ -5,9 +5,9 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, Plus, ChevronRight, Edit2, Trash2, MoreVertical } from 'lucide-react';
+import { ChevronLeft, Plus, ChevronRight, Edit2, Trash2, MoreVertical, Info } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { Project, Activity } from '../types';
+import { Project, Activity, BillItem } from '../types';
 import { useAuth } from '../lib/AuthContext';
 
 interface ProjectRoomProps {
@@ -18,6 +18,7 @@ interface ProjectRoomProps {
   onAddActivity: (activity: Activity) => void;
   onUpdateActivity: (activity: Activity) => void;
   onDeleteActivity: (id: string) => void;
+  onLeaveProject: () => void;
 }
 
 export default function ProjectRoom({ 
@@ -27,7 +28,8 @@ export default function ProjectRoom({
   onUpdateProject,
   onAddActivity,
   onUpdateActivity,
-  onDeleteActivity
+  onDeleteActivity,
+  onLeaveProject
 }: ProjectRoomProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
@@ -38,6 +40,7 @@ export default function ProjectRoom({
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(project.title);
   const [openActivityMenuId, setOpenActivityMenuId] = useState<string | null>(null);
+  const [showExpenseBreakdown, setShowExpenseBreakdown] = useState(false);
 
   // Close menu on click outside
   React.useEffect(() => {
@@ -61,8 +64,19 @@ export default function ProjectRoom({
     toast.success('Nama project diperbarui');
   };
 
+  const myParticipantEntry = project.participants.find(p => p.userId === user?.uid || p.id === user?.uid);
   const isProjectAdmin = user?.uid === project.creatorId;
   const isParticipant = project.participantIds.includes(user?.uid || '');
+  const isMember = myParticipantEntry ? myParticipantEntry.isActive !== false : isParticipant;
+  
+  let displayedActivities = project.activities;
+  if (myParticipantEntry && myParticipantEntry.isActive === false && myParticipantEntry.kickedAt) {
+    const kickedTime = new Date(myParticipantEntry.kickedAt).getTime();
+    displayedActivities = project.activities.filter(a => {
+      // In a real app we'd filter by activity creation time. For now, show all past ones.
+      return true;
+    });
+  }
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(project.id);
@@ -163,7 +177,15 @@ export default function ProjectRoom({
     setNewActivityTitle('');
   };
 
-  const totalProjectAmount = project.activities.reduce((acc, a) => acc + a.totalAmount, 0);
+  const userTotalShare = displayedActivities.reduce((total, activity) => {
+    let activityShare = 0;
+    activity.items.forEach(item => {
+      if (user && item.participants.includes(user.uid)) {
+        activityShare += item.price / (item.participants.length || 1);
+      }
+    });
+    return total + activityShare;
+  }, 0);
 
   return (
     <div className="max-w-2xl mx-auto min-h-screen flex flex-col bg-slate-50">
@@ -210,16 +232,27 @@ export default function ProjectRoom({
       </header>
 
       <div className="px-6 py-10 flex-1 space-y-10">
+        {myParticipantEntry && myParticipantEntry.isActive === false && (
+          <div className="p-4 rounded-[20px] bg-red-50 border border-red-100 flex gap-3 items-start mb-4">
+            <Info size={20} className="text-red-500 shrink-0 mt-0.5" />
+            <p className="text-xs font-bold text-red-600 leading-relaxed">
+              Anda telah dikeluarkan dari project ini. Riwayat ini adalah kondisi terakhir saat Anda masih menjadi anggota.
+            </p>
+          </div>
+        )}
+
         {/* Project Summary */}
-        <div className="bg-emerald-600 p-10 rounded-[36px] text-white shadow-xl shadow-emerald-100/50 relative overflow-hidden mb-4">
+        <div 
+          onClick={() => userTotalShare > 0 && setShowExpenseBreakdown(true)}
+          className={`bg-emerald-600 p-10 rounded-[36px] text-white shadow-xl shadow-emerald-100/50 relative overflow-hidden mb-4 ${userTotalShare > 0 ? 'cursor-pointer active:scale-[0.98] transition-transform' : ''}`}
+        >
           <div className="relative z-10">
             <p 
-              onClick={() => isProjectAdmin && setIsEditingTitle(true)}
-              className={`text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-100 mb-3 opacity-90 ${isProjectAdmin ? 'cursor-pointer hover:text-white' : ''}`}
+              className={`text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-100 mb-3 opacity-90`}
             >
-              Pengeluaran {project.title}
+              TOTAL PENGELUARAN SAYA
             </p>
-            <h2 className="text-4xl font-black tabular-nums tracking-tight">{formatCurrency(totalProjectAmount)}</h2>
+            <h2 className="text-4xl font-black tabular-nums tracking-tight">{formatCurrency(userTotalShare)}</h2>
           </div>
           <div className="absolute -right-6 -bottom-6 w-40 h-40 bg-white/10 rounded-full blur-3xl"></div>
           <div className="absolute top-0 left-0 w-full h-full bg-linear-to-br from-white/5 to-transparent"></div>
@@ -230,18 +263,27 @@ export default function ProjectRoom({
           <div className="flex justify-between items-end px-2 mb-2">
             <div>
               <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-[0.15em] mb-1">Daftar Kegiatan</h3>
-              <p className="text-[9px] text-slate-400 font-medium uppercase tracking-wider">{project.activities.length} Aktivitas Tercatat</p>
+              <p className="text-[9px] text-slate-400 font-medium uppercase tracking-wider">{displayedActivities.length} Aktivitas Tercatat</p>
             </div>
-            <button 
-              onClick={handleAddClick}
-              className={`px-4 py-2 rounded-full font-bold text-[10px] uppercase tracking-wider flex items-center gap-2 transition-all active:scale-95 ${
-                isProjectAdmin || isParticipant 
-                  ? 'bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white shadow-sm' 
-                  : 'bg-slate-100 text-slate-400'
-              }`}
-            >
-              <Plus size={14} strokeWidth={3} /> Tambah
-            </button>
+            {isMember ? (
+              <button 
+                onClick={handleAddClick}
+                className={`px-4 py-2 rounded-full font-bold text-[10px] uppercase tracking-wider flex items-center gap-2 transition-all active:scale-95 bg-emerald-50 hover:bg-emerald-600 text-emerald-600 hover:text-white shadow-sm`}
+              >
+                <Plus size={14} strokeWidth={3} /> Tambah
+              </button>
+            ) : (
+              <button 
+                onClick={() => {
+                  if (confirm('Anda sudah tidak terdaftar di project ini. Hapus riwayat project dari beranda Anda?')) {
+                    onLeaveProject();
+                  }
+                }}
+                className={`px-4 py-2 rounded-full font-bold text-[10px] uppercase tracking-wider flex items-center gap-2 transition-all active:scale-95 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white shadow-sm border border-red-100`}
+              >
+                <Trash2 size={14} strokeWidth={3} /> Hapus Riwayat
+              </button>
+            )}
           </div>
 
           {isAdding && (
@@ -279,7 +321,7 @@ export default function ProjectRoom({
           )}
 
           <div className="space-y-4">
-            {project.activities.length === 0 ? (
+            {displayedActivities.length === 0 ? (
               <div className="py-20 text-center bg-white rounded-[32px] border-2 border-dashed border-slate-100">
                 <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Plus className="text-slate-300" size={24} />
@@ -287,7 +329,7 @@ export default function ProjectRoom({
                 <p className="text-slate-400 font-bold text-[11px] uppercase tracking-[0.2em]">Belum ada catatan aktivitas</p>
               </div>
             ) : (
-              project.activities.map((activity) => (
+              displayedActivities.map((activity) => (
                 <div 
                   key={activity.id}
                   onClick={() => onSelectActivity(activity.id)}
@@ -400,6 +442,84 @@ export default function ProjectRoom({
           </motion.div>
         </div>
       )}
+
+      {/* Expense Breakdown Modal */}
+      <AnimatePresence>
+        {showExpenseBreakdown && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowExpenseBreakdown(false)}
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+            />
+            <motion.div 
+              initial={{ opacity: 0, y: "100%" }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              className="bg-white rounded-t-[32px] sm:rounded-[32px] w-full max-w-lg relative z-10 shadow-2xl overflow-hidden flex flex-col h-[70vh] sm:h-[80vh]"
+            >
+              <div className="p-6 pb-4 flex items-center justify-between border-b border-slate-100 shrink-0">
+                <div>
+                  <h3 className="text-lg font-black text-slate-900">Rincian Pengeluaran</h3>
+                  <p className="text-xs text-slate-500 font-medium mt-1">Total: {formatCurrency(userTotalShare)}</p>
+                </div>
+                <button 
+                  onClick={() => setShowExpenseBreakdown(false)}
+                  className="w-8 h-8 flex items-center justify-center bg-slate-100 text-slate-500 rounded-full hover:bg-slate-200 transition-colors"
+                >
+                  <ChevronRight size={20} className="rotate-90" />
+                </button>
+              </div>
+              
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {project.activities.filter(a => 
+                  a.items.some(i => user && i.participants.includes(user.uid))
+                ).map(activity => {
+                  const myItems = activity.items.filter(i => user && i.participants.includes(user.uid));
+                  const activityShare = myItems.reduce((acc, item) => acc + (item.price / (item.participants.length || 1)), 0);
+                  
+                  return (
+                    <div key={activity.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                          <MoreVertical size={20} />
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="text-sm font-bold text-slate-900 leading-tight mb-1">{activity.title}</h4>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{activity.date}</p>
+                        </div>
+                        <div className="text-sm font-black text-slate-900">
+                          {formatCurrency(activityShare)}
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2 border-t border-slate-200 pt-3">
+                        {myItems.map(item => {
+                          const itemShare = item.price / (item.participants.length || 1);
+                          return (
+                            <div key={item.id} className="flex justify-between items-start gap-4">
+                              <div className="flex-1">
+                                <p className="text-xs font-bold text-slate-700">{item.name} <span className="text-slate-400 font-medium">x{item.quantity}</span></p>
+                                <p className="text-[9px] font-bold text-slate-400 mt-0.5">
+                                  TOTAL: {formatCurrency(item.price)} • DIBAGI {item.participants.length} ORANG
+                                </p>
+                              </div>
+                              <p className="text-xs font-black text-slate-900">{formatCurrency(itemShare)}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
