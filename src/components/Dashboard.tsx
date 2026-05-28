@@ -18,10 +18,11 @@ interface DashboardProps {
   onJoinProject: (id: string) => Promise<void>;
   onNavigateProfile: () => void;
   onNavigateNotifications: () => void;
+  onSelectProjectAndActivity: (projectId: string, activityId: string) => void;
   totalPiutang: number;
   totalHutang: number;
-  unsettledDebts?: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string }[];
-  unsettledReceivables?: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string }[];
+  unsettledDebts?: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string; otherParticipant?: { id: string; name: string; avatar?: string } }[];
+  unsettledReceivables?: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string; otherParticipant?: { id: string; name: string; avatar?: string } }[];
 }
 
 export default function Dashboard({ 
@@ -32,6 +33,7 @@ export default function Dashboard({
   onJoinProject, 
   onNavigateProfile,
   onNavigateNotifications,
+  onSelectProjectAndActivity,
   totalPiutang, 
   totalHutang, 
   unsettledDebts = [],
@@ -246,16 +248,24 @@ export default function Dashboard({
                       transition={{ delay: idx * 0.05 }}
                       onClick={() => {
                         setShowReceivableDetail(false);
-                        onSelectProject(rec.projectId);
+                        onSelectProjectAndActivity(rec.projectId, rec.activityId);
                       }}
                       className="bg-slate-50 rounded-2xl p-4 border border-slate-100 hover:border-emerald-100 transition-all cursor-pointer group"
                     >
-                      <div className="flex justify-between items-start mb-1">
-                        <div className="flex-1 pr-2">
-                          <p className="text-[8px] font-black text-emerald-600 uppercase tracking-widest mb-0.5 line-clamp-1">{rec.projectTitle}</p>
-                          <p className="text-xs font-bold text-slate-700 line-clamp-1 group-hover:text-emerald-900 transition-colors">{rec.activityTitle}</p>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full border-2 border-slate-100 overflow-hidden bg-slate-200 shrink-0">
+                          <img 
+                            src={rec.otherParticipant?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${rec.otherParticipant?.id || rec.projectId}`} 
+                            alt={rec.otherParticipant?.name || 'User'} 
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <p className="text-xs font-black text-slate-900 tabular-nums">{formatCurrency(rec.amount)}</p>
+                        <div className="flex-1 pr-2">
+                          <p className="text-sm font-black text-slate-900 leading-tight mb-0.5">{rec.otherParticipant?.name || 'Anonim'}</p>
+                          <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-0.5 line-clamp-1">{rec.projectTitle}</p>
+                          <p className="text-xs font-bold text-slate-400 line-clamp-1">{rec.activityTitle}</p>
+                        </div>
+                        <p className="text-xs font-black text-slate-900 tabular-nums shrink-0">{formatCurrency(rec.amount)}</p>
                       </div>
                     </motion.div>
                   ))
@@ -317,17 +327,24 @@ export default function Dashboard({
                       transition={{ delay: idx * 0.05 }}
                       onClick={() => {
                         setShowDebtDetail(false);
-                        onSelectProject(debt.projectId);
-                        // We would need to pass activity selection too, but let's just go to project for now
+                        onSelectProjectAndActivity(debt.projectId, debt.activityId);
                       }}
-                      className="bg-slate-50 rounded-2xl p-4 border border-slate-100 hover:border-emerald-100 transition-all cursor-pointer group"
+                      className="bg-slate-50 rounded-2xl p-4 border border-slate-100 hover:border-red-100 transition-all cursor-pointer group"
                     >
-                      <div className="flex justify-between items-start mb-1">
-                        <div className="flex-1 pr-2">
-                          <p className="text-[8px] font-black text-emerald-600 uppercase tracking-widest mb-0.5 line-clamp-1">{debt.projectTitle}</p>
-                          <p className="text-xs font-bold text-slate-700 line-clamp-1 group-hover:text-emerald-900 transition-colors">{debt.activityTitle}</p>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full border-2 border-slate-100 overflow-hidden bg-slate-200 shrink-0">
+                          <img 
+                            src={debt.otherParticipant?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${debt.otherParticipant?.id || debt.projectId}`} 
+                            alt={debt.otherParticipant?.name || 'User'} 
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <p className="text-xs font-black text-slate-900 tabular-nums">{formatCurrency(debt.amount)}</p>
+                        <div className="flex-1 pr-2">
+                          <p className="text-sm font-black text-slate-900 leading-tight mb-0.5">{debt.otherParticipant?.name || 'Anonim'}</p>
+                          <p className="text-[10px] font-bold text-red-600 uppercase tracking-widest mb-0.5 line-clamp-1">{debt.projectTitle}</p>
+                          <p className="text-xs font-bold text-slate-400 line-clamp-1">{debt.activityTitle}</p>
+                        </div>
+                        <p className="text-xs font-black text-slate-900 tabular-nums shrink-0">{formatCurrency(debt.amount)}</p>
                       </div>
                     </motion.div>
                   ))

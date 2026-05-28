@@ -134,7 +134,14 @@ export default function App() {
 
   const handleSelectProject = (id: string) => {
     setSelectedProjectId(id);
+    setSelectedActivityId(null);
     setView('project-details');
+  };
+
+  const handleNavigateToActivity = (projectId: string, activityId: string) => {
+    setSelectedProjectId(projectId);
+    setSelectedActivityId(activityId);
+    setView('activity-room');
   };
 
   const handleEditProject = (project: Project) => {
@@ -188,6 +195,7 @@ export default function App() {
             <Dashboard 
               projects={projects} 
               onSelectProject={handleSelectProject} 
+              onSelectProjectAndActivity={handleNavigateToActivity}
               onDeleteProject={deleteProject}
               onEditProject={handleEditProject}
               onJoinProject={async (id) => {

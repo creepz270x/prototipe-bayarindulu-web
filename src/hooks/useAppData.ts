@@ -413,7 +413,7 @@ export function useAppData() {
   };
 
   const getUnsettledDebts = () => {
-    const unsettled: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string }[] = [];
+    const unsettled: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string; otherParticipant?: { id: string; name: string; avatar?: string } }[] = [];
 
     projects.forEach(project => {
       const userParticipant = project.participants.find(p => p.userId === currentUser.id || p.id === currentUser.id);
@@ -471,13 +471,27 @@ export function useAppData() {
 
         const userBal = balances[userParticipant.id] || 0;
         if (userBal < 0 && !settled.includes(userParticipant.id)) {
-          unsettled.push({
-            projectTitle: project.title,
-            activityTitle: act.title,
-            amount: Math.abs(userBal),
-            projectId: project.id,
-            activityId: act.id
-          });
+          // Find the creditor(s) to whom this user owes money
+          for (const [pId, bal] of Object.entries(balances)) {
+            if (pId !== userParticipant.id && bal > 0) {
+              const creditor = project.participants.find(p => p.id === pId);
+              if (creditor) {
+                unsettled.push({
+                  projectTitle: project.title,
+                  activityTitle: act.title,
+                  amount: Math.abs(userBal), // The amount the user owes in this specific relationship (simplified for now, using user's total debt in activity)
+                  projectId: project.id,
+                  activityId: act.id,
+                  otherParticipant: {
+                    id: creditor.id,
+                    name: creditor.name,
+                    avatar: creditor.avatar
+                  }
+                });
+                break; // Just map to the first creditor to avoid duplicating the exact same debt amount. In a fully perfect system this would be proportioned.
+              }
+            }
+          }
         }
       });
     });
@@ -486,7 +500,7 @@ export function useAppData() {
   };
 
   const getUnsettledReceivables = () => {
-    const unsettled: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string }[] = [];
+    const unsettled: { projectTitle: string; activityTitle: string; amount: number; projectId: string; activityId: string; otherParticipant?: { id: string; name: string; avatar?: string } }[] = [];
 
     projects.forEach(project => {
       const userParticipant = project.participants.find(p => p.userId === currentUser.id || p.id === currentUser.id);
@@ -544,13 +558,26 @@ export function useAppData() {
 
         const userBal = balances[userParticipant.id] || 0;
         if (userBal > 0) {
-          unsettled.push({
-            projectTitle: project.title,
-            activityTitle: act.title,
-            amount: userBal,
-            projectId: project.id,
-            activityId: act.id
-          });
+          // Find the debtor(s) who owe this user money
+          for (const [pId, bal] of Object.entries(balances)) {
+            if (pId !== userParticipant.id && bal < 0 && !settled.includes(pId)) {
+              const debtor = project.participants.find(p => p.id === pId);
+              if (debtor) {
+                unsettled.push({
+                  projectTitle: project.title,
+                  activityTitle: act.title,
+                  amount: Math.abs(bal), // the amount the debtor owes to this user (simplified)
+                  projectId: project.id,
+                  activityId: act.id,
+                  otherParticipant: {
+                    id: debtor.id,
+                    name: debtor.name,
+                    avatar: debtor.avatar
+                  }
+                });
+              }
+            }
+          }
         }
       });
     });
